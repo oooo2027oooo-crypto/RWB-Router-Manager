@@ -82,16 +82,21 @@ class MainActivity : Activity() {
             setContentView(ScrollView(this).apply {
                 addView(layout)
             })
-
-        } catch (e: Exception) {
-            Toast.makeText(
-                this,
-                "حدث خطأ أثناء تشغيل التطبيق",
-                Toast.LENGTH_LONG
-            ).show()
-            finish()
-        }
+} catch (e: Throwable) {
+    val errorText = TextView(this).apply {
+        text = "RWB ERROR\n\n${e.javaClass.name}\n\n${e.message}\n\n${e.stackTraceToString()}"
+        textSize = 14f
+        setTextColor(Color.WHITE)
+        setPadding(24, 24, 24, 24)
     }
+
+    setContentView(
+        ScrollView(this).apply {
+            setBackgroundColor(Color.BLACK)
+            addView(errorText)
+        }
+    )
+}
 
     private fun testLatency() {
         result.text = "جارٍ القياس..."
