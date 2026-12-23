@@ -1,4 +1,3 @@
-
 package com.rwb.routermanager
 
 import android.app.Activity
@@ -6,6 +5,7 @@ import android.os.Bundle
 import android.content.Intent
 import android.net.Uri
 import android.graphics.Color
+import android.view.ViewGroup
 import android.widget.*
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -19,58 +19,78 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(24, 24, 24, 24)
-            setBackgroundColor(Color.rgb(12, 22, 38))
-        }
+        try {
+            val layout = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(32, 32, 32, 32)
+                setBackgroundColor(Color.rgb(12, 22, 38))
+            }
 
-        fun text(s: String, size: Float = 16f) =
-            TextView(this).apply {
-                this.text = s
-                textSize = size
+            fun makeText(value: String, size: Float = 16f) =
+                TextView(this).apply {
+                    text = value
+                    textSize = size
+                    setTextColor(Color.WHITE)
+                    setPadding(0, 16, 0, 16)
+                }
+
+            layout.addView(makeText("RWB Router Manager", 26f))
+            layout.addView(makeText("إدارة راوترات Huawei و ZTE"))
+
+            address = EditText(this).apply {
+                setSingleLine(true)
+                setText("192.168.8.1")
                 setTextColor(Color.WHITE)
-                setPadding(0, 12, 0, 12)
+                setHintTextColor(Color.LTGRAY)
             }
 
-        layout.addView(text("RWB Router Manager", 26f))
-        layout.addView(text("إدارة راوترات Huawei و ZTE"))
+            layout.addView(address)
 
-        address = EditText(this).apply {
-            setSingleLine()
-            setText("192.168.8.1")
-            setTextColor(Color.WHITE)
-        }
+            layout.addView(Button(this).apply {
+                text = "فتح صفحة الراوتر"
+                setOnClickListener {
+                    try {
+                        val host = address.text.toString().trim()
+                        val uri = Uri.parse(
+                            if (host.startsWith("http://") ||
+                                host.startsWith("https://")) host
+                            else "http://$host"
+                        )
+                        startActivity(
+                            Intent(Intent.ACTION_VIEW, uri)
+                        )
+                    } catch (e: Exception) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "تعذر فتح صفحة الراوتر",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            })
 
-        layout.addView(address)
+            layout.addView(Button(this).apply {
+                text = "قياس زمن الاتصال"
+                setOnClickListener { testLatency() }
+            })
 
-        layout.addView(Button(this).apply {
-            this.text = "فتح صفحة الراوتر"
-            setOnClickListener {
-                startActivity(
-                    Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse("http://${address.text}")
-                    )
-                )
-            }
-        })
+            result = makeText("لم يبدأ القياس")
+            layout.addView(result)
 
-        layout.addView(Button(this).apply {
-            this.text = "قياس زمن الاتصال"
-            setOnClickListener { testLatency() }
-        })
+            layout.addView(makeText("الإصدار الأولي 1.0.1"))
 
-        result = text("لم يبدأ القياس")
-        layout.addView(result)
-
-        layout.addView(text("الإصدار الأولي للتطبيق"))
-
-        setContentView(
-            ScrollView(this).apply {
+            setContentView(ScrollView(this).apply {
                 addView(layout)
-            }
-        )
+            })
+
+        } catch (e: Exception) {
+            Toast.makeText(
+                this,
+                "حدث خطأ أثناء تشغيل التطبيق",
+                Toast.LENGTH_LONG
+            ).show()
+            finish()
+        }
     }
 
     private fun testLatency() {
@@ -82,28 +102,23 @@ class MainActivity : Activity() {
             repeat(4) {
                 try {
                     val start = System.currentTimeMillis()
-
                     Socket().use {
                         it.connect(
                             InetSocketAddress("1.1.1.1", 443),
                             2500
                         )
                     }
-
-                    values.add(
-                        System.currentTimeMillis() - start
-                    )
+                    values.add(System.currentTimeMillis() - start)
                 } catch (_: Exception) {
                 }
             }
 
             runOnUiThread {
-                result.text =
-                    if (values.isEmpty()) {
-                        "فشل الاتصال"
-                    } else {
-                        "متوسط TCP: ${values.average().toInt()} ms"
-                    }
+                result.text = if (values.isEmpty()) {
+                    "فشل الاتصال"
+                } else {
+                    "متوسط TCP: ${values.average().toInt()} ms"
+                }
             }
         }
     }
